@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>gabtext — Text to Voice</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--line:#26364d;--muted:#9aa9bd;--gold:#f2bd58;--white:#f7f9fc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#1a2a40 0,transparent 38%),var(--bg);color:var(--white);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:850px;margin:auto;padding:24px 18px 50px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.brand{font-size:27px;font-weight:850;letter-spacing:-1px}.brand span{color:var(--gold)}.tag{font-size:12px;color:#b8c5d5;border:1px solid var(--line);border-radius:30px;padding:6px 10px}
+h1{font-size:clamp(28px,6vw,43px);line-height:1.1;margin:8px 0 10px;letter-spacing:-1.4px}.intro{color:var(--muted);margin:0 0 24px}.card{background:rgba(18,29,46,.94);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 12px 35px #0002}
+label{display:block;font-weight:650;font-size:14px;margin:0 0 9px}textarea,select{width:100%;background:#0c1625;border:1px solid #30435c;color:var(--white);border-radius:12px;padding:13px;font:inherit;outline:none}textarea{min-height:210px;resize:vertical}textarea:focus,select:focus{border-color:var(--gold)}.count{color:var(--muted);font-size:12px;text-align:right;margin-top:5px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{min-width:0}.field select{height:47px}.rangehead{display:flex;justify-content:space-between;color:#dce4ee;font-size:13px}.range{width:100%;accent-color:var(--gold);margin-top:13px}.btn{border:0;border-radius:12px;padding:14px 18px;font:700 15px system-ui;cursor:pointer}.primary{width:100%;background:var(--gold);color:#1a1b1e;margin-top:17px}.primary:disabled{opacity:.55;cursor:wait}.secondary{background:#24354c;color:#fff}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:13px}.status{font-size:13px;color:var(--muted);margin-top:12px;min-height:20px}.audio{width:100%;margin-top:14px}.note{font-size:12px;color:var(--muted);margin-top:14px}.hidden{display:none}.foot{text-align:center;color:#718198;font-size:12px;margin-top:25px}
+@media(max-width:560px){.wrap{padding:18px 13px 35px}.card{padding:16px}.grid{grid-template-columns:1fr}.brand{font-size:24px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand">gab<span>text</span></div><div class="tag">FREE TEXT TO MP3</div></header>
+<h1>Turn your words into <span style="color:var(--gold)">voice.</span></h1>
+<p class="intro">Create clear narration for lessons, explainers and YouTube videos.</p>
+<section class="card">
+<label for="script">Your script</label>
+<textarea id="script" maxlength="5000" placeholder="Paste your YouTube narration here…"></textarea>
+<div class="count"><span id="count">0</span> / 5,000 characters</div>
+</section>
+<section class="card">
+<div class="grid">
+<div class="field"><label for="voice">Narrator voice</label><select id="voice">
+<option value="en-NG-AbeoNeural">Nigerian English — Abeo (Male)</option>
+<option value="en-NG-EzinneNeural">Nigerian English — Ezinne (Female)</option>
+<option value="en-GB-RyanNeural">British English — Ryan (Male)</option>
+<option value="en-US-GuyNeural">US English — Guy (Male)</option>
+<option value="en-US-JennyNeural">US English — Jenny (Female)</option>
+</select></div>
+<div class="field"><label for="format">Audio format</label><select id="format"><option value="mp3">MP3 audio</option></select></div>
+</div>
+<div style="margin-top:19px"><div class="rangehead"><label for="rate">Speaking speed</label><span id="rateVal">Normal (0%)</span></div><input class="range" id="rate" type="range" min="-30" max="30" value="0"></div>
+<div style="margin-top:17px"><div class="rangehead"><label for="pitch">Voice pitch</label><span id="pitchVal">Normal (0Hz)</span></div><input class="range" id="pitch" type="range" min="-10" max="10" value="0"></div>
+<button class="btn primary" id="generate">Generate MP3</button>
+<div class="status" id="status" role="status">Ready when you are.</div>
+<div id="result" class="hidden"><audio id="player" class="audio" controls></audio><div class="actions"><button class="btn secondary" id="download">Download MP3</button><button class="btn secondary" id="reset">Clear audio</button></div></div>
+<p class="note">Your text is sent to the gabtext server to create the audio. Avoid entering private or confidential information.</p>
+</section>
+<p class="foot">gabtext · Made for creators and learners</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let audioUrl=null;
+$('script').addEventListener('input',()=> $('count').textContent=$('script').value.length);
+$('rate').addEventListener('input',()=>{$('rateVal').textContent=Number($('rate').value)===0?'Normal (0%)':`${$('rate').value>0?'+':''}${$('rate').value}%`});
+$('pitch').addEventListener('input',()=>{$('pitchVal').textContent=Number($('pitch').value)===0?'Normal (0Hz)':`${$('pitch').value>0?'+':''}${$('pitch').value}Hz`});
+$('generate').addEventListener('click',async()=>{
+ const text=$('script').value.trim();if(!text){$('status').textContent='Please enter your script first.';return}
+ const btn=$('generate');btn.disabled=true;btn.textContent='Creating your MP3…';$('status').textContent='Generating narration. Longer scripts may take a little longer.';$('result').classList.add('hidden');
+ try{
+  const response=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,voice:$('voice').value,rate:Number($('rate').value),pitch:Number($('pitch').value)})});
+  if(!response.ok){let msg='Could not generate audio.';try{msg=(await response.json()).error||msg}catch{}throw new Error(msg)}
+  const blob=await response.blob();if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(blob);
+  $('player').src=audioUrl;$('result').classList.remove('hidden');$('status').textContent='Your MP3 is ready.';$('download').onclick=()=>{const a=document.createElement('a');a.href=audioUrl;a.download='gabtext-narration.mp3';a.click()};
+ }catch(e){$('status').textContent=e.message+' Check your connection and try again.'}
+ finally{btn.disabled=false;btn.textContent='Generate MP3'}
+});
+$('reset').addEventListener('click',()=>{if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=null;$('player').removeAttribute('src');$('result').classList.add('hidden');$('status').textContent='Audio cleared.'});
+</script></body></html>
